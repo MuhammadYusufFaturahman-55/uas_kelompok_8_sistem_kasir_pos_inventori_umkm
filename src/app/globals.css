@@ -1,26 +1,46 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --app-bg: #f2f4f9;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Efek lekukan (inverted border-radius) pada menu sidebar yang aktif */
+.sidebar-curve-active {
+  position: relative;
+  background-color: var(--app-bg);
+  border-top-left-radius: 9999px;
+  border-bottom-left-radius: 9999px;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.sidebar-curve-active::before,
+.sidebar-curve-active::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  width: 20px;
+  height: 20px;
+  pointer-events: none;
+}
+
+.sidebar-curve-active::before {
+  top: -20px;
+  background: radial-gradient(
+    circle at 0 0,
+    transparent 20px,
+    var(--app-bg) 20.5px
+  );
+}
+
+.sidebar-curve-active::after {
+  bottom: -20px;
+  background: radial-gradient(
+    circle at 0 100%,
+    transparent 20px,
+    var(--app-bg) 20.5px
+  );
 }
