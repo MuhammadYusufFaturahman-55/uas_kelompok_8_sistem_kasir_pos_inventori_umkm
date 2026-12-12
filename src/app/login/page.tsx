@@ -12,11 +12,13 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [loadingMessage, setLoadingMessage] = useState("Memverifikasi akun...");
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     setLoading(true);
+    setLoadingMessage("Memverifikasi akun...");
 
     try {
       const res = await fetch("/api/auth/login", {
@@ -33,7 +35,15 @@ export default function LoginPage() {
         return;
       }
 
-      if (data.user.role === "admin") {
+      const isAdmin = data.user.role === "admin";
+      setLoadingMessage(
+        isAdmin ? "Menyiapkan dashboard..." : "Menyiapkan halaman kasir..."
+      );
+
+      // Jeda singkat agar animasi transisi sempat terlihat di server lokal
+      await new Promise((resolve) => setTimeout(resolve, 400));
+
+      if (isAdmin) {
         router.push("/dashboard");
       } else {
         router.push("/kasir");
@@ -56,7 +66,7 @@ export default function LoginPage() {
         {/* Logo Brand */}
         <div className="flex items-center justify-center gap-2.5 mb-7">
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#38BDF8] to-[#2563EB] text-[#FDE047] flex items-center justify-center shadow-md shadow-blue-500/25">
-            <Store className="w-5 h-5" />
+            <Store className="w-5 h-5" aria-hidden="true" />
           </div>
           <span className="font-extrabold text-2xl tracking-tight text-[#2563EB]">
             Kasir<span className="font-semibold text-[#38BDF8]">UMKM</span>
@@ -81,14 +91,17 @@ export default function LoginPage() {
           <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
             Selamat Datang
           </h1>
-          <p className="mt-1.5 text-sm text-slate-400">
+          <p className="mt-1.5 text-sm text-slate-500">
             Masuk ke akun untuk mengelola kasir &amp; stok
           </p>
         </div>
 
         {/* Pesan Error */}
         {error && (
-          <div className="mb-5 rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs font-medium text-rose-600">
+          <div
+            role="alert"
+            className="mb-5 rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs font-medium text-rose-700"
+          >
             {error}
           </div>
         )}
@@ -102,15 +115,19 @@ export default function LoginPage() {
               Alamat Email
             </label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+              <Mail
+                className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2"
+                aria-hidden="true"
+              />
               <input
                 id="email"
                 type="email"
                 required
+                disabled={loading}
                 placeholder="nama@umkm.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded-2xl bg-[#F3F6FB] border border-transparent focus:border-[#3B82F6] focus:bg-white pl-11 pr-4 py-3.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-[#3B82F6]/15 transition"
+                className="w-full rounded-2xl bg-[#F3F6FB] border border-transparent focus:border-[#3B82F6] focus:bg-white pl-11 pr-4 py-3.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-[#3B82F6]/15 disabled:opacity-60 transition"
               />
             </div>
           </div>
@@ -123,26 +140,31 @@ export default function LoginPage() {
               Password
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2" />
+              <Lock
+                className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2"
+                aria-hidden="true"
+              />
               <input
                 id="password"
                 type={showPassword ? "text" : "password"}
                 required
+                disabled={loading}
                 placeholder="Masukkan password Anda"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-2xl bg-[#F3F6FB] border border-transparent focus:border-[#3B82F6] focus:bg-white pl-11 pr-12 py-3.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-[#3B82F6]/15 transition"
+                className="w-full rounded-2xl bg-[#F3F6FB] border border-transparent focus:border-[#3B82F6] focus:bg-white pl-11 pr-12 py-3.5 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-[#3B82F6]/15 disabled:opacity-60 transition"
               />
               <button
                 type="button"
+                disabled={loading}
                 onClick={() => setShowPassword(!showPassword)}
                 aria-label="Tampilkan atau sembunyikan password"
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#2563EB] transition cursor-pointer"
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#2563EB] disabled:cursor-not-allowed transition cursor-pointer"
               >
                 {showPassword ? (
-                  <Eye className="w-4 h-4" />
+                  <Eye className="w-4 h-4" aria-hidden="true" />
                 ) : (
-                  <EyeOff className="w-4 h-4" />
+                  <EyeOff className="w-4 h-4" aria-hidden="true" />
                 )}
               </button>
             </div>
@@ -151,14 +173,15 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full mt-2 inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#38BDF8] via-[#2563EB] to-[#1D4ED8] hover:brightness-105 disabled:opacity-60 text-white font-bold py-3.5 text-sm shadow-lg shadow-blue-500/30 transition cursor-pointer"
+            aria-busy={loading}
+            className="w-full min-h-[44px] mt-2 inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#38BDF8] via-[#2563EB] to-[#1D4ED8] hover:brightness-105 active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2563EB] disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold py-3.5 text-sm shadow-lg shadow-blue-500/30 transition cursor-pointer"
           >
             <span>{loading ? "Memproses..." : "Masuk ke Aplikasi"}</span>
-            {!loading && <ArrowRight className="w-4 h-4" />}
+            {!loading && <ArrowRight className="w-4 h-4" aria-hidden="true" />}
           </button>
         </form>
 
-        <p className="mt-6 text-center text-xs text-slate-400">
+        <p className="mt-6 text-center text-xs text-slate-500">
           Belum punya akun?{" "}
           <Link
             href="/register"
@@ -168,6 +191,35 @@ export default function LoginPage() {
           </Link>
         </p>
       </div>
+
+      {/* Overlay Animasi Loading di Tengah Layar */}
+      {loading && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 backdrop-blur-[2px] p-4"
+        >
+          <div className="w-full max-w-xs rounded-3xl bg-white border border-slate-100 p-7 shadow-2xl flex flex-col items-center text-center gap-4">
+            {/* Cincin Spinner dengan Ikon Toko di Tengah */}
+            <div className="relative h-16 w-16 flex items-center justify-center" aria-hidden="true">
+              <div className="absolute inset-0 rounded-full border-4 border-blue-100" />
+              <div className="absolute inset-0 rounded-full border-4 border-transparent border-t-[#2563EB] border-r-[#38BDF8] animate-spin motion-reduce:animate-none" />
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#38BDF8] to-[#2563EB] text-[#FDE047] flex items-center justify-center">
+                <Store className="w-4 h-4" />
+              </div>
+            </div>
+
+            <div>
+              <p className="text-base font-bold text-slate-900">
+                {loadingMessage}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                Mohon tunggu sebentar
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

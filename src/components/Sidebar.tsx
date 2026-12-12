@@ -83,6 +83,7 @@ export default function Sidebar({ user }: { user: SidebarUser }) {
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const visibleMenus = MENU_ITEMS.filter((item) =>
     item.roles.includes(user.role)
@@ -95,9 +96,19 @@ export default function Sidebar({ user }: { user: SidebarUser }) {
     .join("");
 
   async function handleLogout() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/login");
-    router.refresh();
+    if (loggingOut) return;
+    setMobileOpen(false);
+    setLoggingOut(true);
+
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+      // Jeda singkat agar animasi transisi sempat terlihat di server lokal
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      router.push("/login");
+      router.refresh();
+    } catch {
+      setLoggingOut(false);
+    }
   }
 
   return (
@@ -109,7 +120,7 @@ export default function Sidebar({ user }: { user: SidebarUser }) {
         aria-label="Buka menu navigasi"
         className="lg:hidden fixed top-4 left-4 z-40 w-11 h-11 rounded-2xl bg-gradient-to-br from-[#3B82F6] to-[#1D4ED8] text-white shadow-lg shadow-blue-500/30 flex items-center justify-center cursor-pointer"
       >
-        <Menu className="w-5 h-5" />
+        <Menu className="w-5 h-5" aria-hidden="true" />
       </button>
 
       {/* Backdrop Mobile */}
@@ -138,7 +149,7 @@ export default function Sidebar({ user }: { user: SidebarUser }) {
                 className="flex items-center gap-2.5 overflow-hidden"
               >
                 <div className="w-9 h-9 rounded-xl bg-[#FACC15] text-[#1E3A8A] flex items-center justify-center shrink-0 shadow-md shadow-amber-400/30">
-                  <Store className="w-5 h-5" />
+                  <Store className="w-5 h-5" aria-hidden="true" />
                 </div>
                 {!collapsed && (
                   <span className="font-extrabold text-xl tracking-tight whitespace-nowrap">
@@ -155,7 +166,7 @@ export default function Sidebar({ user }: { user: SidebarUser }) {
                 aria-label="Tutup menu"
                 className="lg:hidden p-1.5 rounded-xl text-white/80 hover:bg-white/15 cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-5 h-5" aria-hidden="true" />
               </button>
 
               {/* Toggle Collapse Desktop */}
@@ -166,9 +177,9 @@ export default function Sidebar({ user }: { user: SidebarUser }) {
                 className="hidden lg:flex w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 text-white items-center justify-center transition cursor-pointer shrink-0"
               >
                 {collapsed ? (
-                  <PanelLeftOpen className="w-4 h-4" />
+                  <PanelLeftOpen className="w-4 h-4" aria-hidden="true" />
                 ) : (
-                  <PanelLeftClose className="w-4 h-4" />
+                  <PanelLeftClose className="w-4 h-4" aria-hidden="true" />
                 )}
               </button>
             </div>
@@ -219,6 +230,7 @@ export default function Sidebar({ user }: { user: SidebarUser }) {
                       className={`w-5 h-5 shrink-0 ${
                         isActive ? "text-[#2563EB]" : "text-white/90"
                       }`}
+                      aria-hidden="true"
                     />
                     {!collapsed && (
                       <span className="ml-3.5 text-sm tracking-wide whitespace-nowrap">
@@ -231,7 +243,7 @@ export default function Sidebar({ user }: { user: SidebarUser }) {
             </nav>
           </div>
 
-          {/* Bagian Bawah: Info Akun & Tombol Logout Pil */}
+          {/* Bagian Bawah: Info Akun & Tombol Logout */}
           <div className="p-4 space-y-3">
             <div
               className={`flex items-center gap-3 rounded-2xl bg-white/12 px-3 py-2.5 backdrop-blur-sm ${
@@ -256,17 +268,53 @@ export default function Sidebar({ user }: { user: SidebarUser }) {
             <button
               type="button"
               onClick={handleLogout}
+              disabled={loggingOut}
+              aria-busy={loggingOut}
               title={collapsed ? "Keluar" : undefined}
-              className={`w-full flex items-center justify-center gap-2.5 rounded-full bg-[#1E3A8A]/55 hover:bg-[#1E3A8A]/80 text-white py-2.5 px-4 text-xs font-semibold tracking-wide transition cursor-pointer ${
+              className={`w-full min-h-[44px] flex items-center justify-center gap-2.5 rounded-full bg-[#1E3A8A]/55 hover:bg-[#1E3A8A]/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-60 disabled:cursor-not-allowed text-white py-2.5 px-4 text-xs font-semibold tracking-wide transition cursor-pointer ${
                 collapsed ? "px-0" : ""
               }`}
             >
-              <LogOut className="w-4 h-4 shrink-0" />
-              {!collapsed && <span>Keluar</span>}
+              <LogOut className="w-4 h-4 shrink-0" aria-hidden="true" />
+              {!collapsed && (
+                <span>{loggingOut ? "Keluar..." : "Keluar"}</span>
+              )}
             </button>
           </div>
         </aside>
       </div>
+
+      {/* Overlay Animasi Loading Logout di Tengah Layar */}
+      {loggingOut && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/35 backdrop-blur-[2px] p-4"
+        >
+          <div className="w-full max-w-xs rounded-3xl bg-white border border-slate-100 p-7 shadow-2xl flex flex-col items-center text-center gap-4">
+            {/* Cincin Spinner dengan Ikon Toko di Tengah */}
+            <div
+              className="relative h-16 w-16 flex items-center justify-center"
+              aria-hidden="true"
+            >
+              <div className="absolute inset-0 rounded-full border-4 border-blue-100" />
+              <div className="absolute inset-0 rounded-full border-4 border-transparent border-t-[#2563EB] border-r-[#38BDF8] animate-spin motion-reduce:animate-none" />
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#38BDF8] to-[#2563EB] text-[#FDE047] flex items-center justify-center">
+                <Store className="w-4 h-4" />
+              </div>
+            </div>
+
+            <div>
+              <p className="text-base font-bold text-slate-900">
+                Keluar dari akun...
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                Mengalihkan ke halaman login
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }
