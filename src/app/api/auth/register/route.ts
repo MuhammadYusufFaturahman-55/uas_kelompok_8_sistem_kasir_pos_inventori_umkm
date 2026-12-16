@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 
 export async function POST(request: Request) {
@@ -35,13 +34,11 @@ export async function POST(request: Request) {
       );
     }
 
-    const hashedPassword = await bcrypt.hash(password, 10);
-
     const user = await prisma.users.create({
       data: {
         name,
         email,
-        password: hashedPassword,
+        password,
         role,
       },
       select: {
